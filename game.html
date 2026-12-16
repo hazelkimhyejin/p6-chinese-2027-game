@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>小六华文环游大冒险 · P6 Chinese World Adventure</title>
+<meta name="claude:search" content="A side-scrolling adventure game for practising Primary 6 Chinese. The player runs and jumps through nine countries, defeating cute food monsters by answering Chinese questions on pinyin, characters, words, idioms, connectors, sentences, reading and cloze. Coins, levels, a shop of hats and pets, bosses, portals and passport stamps, in the style of a classic 2D platformer RPG.">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#1b1f3b;font-family:"Baloo 2","Trebuchet MS","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;color:#222;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+#root{position:relative;width:100%;max-width:1100px;margin:0 auto;height:100%;display:flex;flex-direction:column;overflow:hidden}
+#stage{position:relative;width:100%;aspect-ratio:16/9;max-height:calc(100% - 92px);margin:0 auto;background:#000}
+#cv{width:100%;height:100%;display:block;image-rendering:auto}
+#pad{flex:0 0 auto;display:flex;justify-content:space-between;align-items:center;padding:8px 10px;gap:8px;background:#1b1f3b}
+#pad .grp{display:flex;gap:8px}
+.pb{width:68px;height:68px;border-radius:50%;border:3px solid #ffffff55;background:radial-gradient(circle at 35% 30%,#6c7bd8,#3b3f8f);color:#fff;font-size:28px;font-weight:800;display:flex;align-items:center;justify-content:center;touch-action:none;cursor:pointer;box-shadow:0 4px 0 #15173a}
+.pb:active,.pb.on{transform:translateY(3px);box-shadow:0 1px 0 #15173a;background:radial-gradient(circle at 35% 30%,#8f9cf0,#4b4fb0)}
+.pb.atk{background:radial-gradient(circle at 35% 30%,#ff8a65,#d84315);width:78px;height:78px;font-size:32px}
+.pb.small{width:54px;height:54px;font-size:22px;border-radius:16px}
+#ov{position:absolute;inset:0;display:none;overflow:auto;z-index:20;padding:14px;background:rgba(18,20,48,.72);backdrop-filter:blur(2px)}
+#ov.show{display:block}
+.panel{background:#fffdf7;border-radius:22px;max-width:860px;margin:0 auto 14px;padding:16px 18px;border:4px solid #ffd43b;box-shadow:0 8px 0 rgba(0,0,0,.25)}
+h1,h2,h3{margin:.2em 0 .4em;line-height:1.15}
+.logo{text-align:center;font-size:2.3rem;font-weight:900;background:linear-gradient(90deg,#f03e3e,#f59f00,#37b24d,#1c7ed6,#ae3ec9);-webkit-background-clip:text;color:transparent}
+.sub{text-align:center;color:#555;margin-bottom:.6rem}
+.btn{display:inline-block;border:3px solid #339af0;background:#fff;border-radius:16px;padding:.55rem 1rem;font:inherit;font-weight:800;font-size:1.05rem;cursor:pointer;box-shadow:0 4px 0 #1c7ed6;margin:4px;color:#222}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #1c7ed6}
+.btn.go{background:#ff922b;border-color:#e8590c;color:#fff;box-shadow:0 4px 0 #c2410c}
+.btn.purple{background:#9c36b5;border-color:#7b2591;color:#fff;box-shadow:0 4px 0 #5f1a70}
+.btn[disabled]{opacity:.45;cursor:not-allowed;filter:grayscale(1)}
+.btn.wide{display:block;width:100%;margin:6px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.cc{background:#fff;border:3px solid #dee2e6;border-radius:18px;padding:10px;text-align:center;cursor:pointer;position:relative}
+.cc.lock{filter:grayscale(1);opacity:.5;cursor:not-allowed}
+.cc .f{font-size:2.4rem;line-height:1.1}.cc b{display:block}.cc small{color:#555}
+.cc .mon{position:absolute;top:6px;right:8px;font-size:1.3rem}
+.cc.next{border-color:#ff922b;box-shadow:0 0 0 4px #ffd8a8}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.pill{background:#fff;border:2px solid #dee2e6;border-radius:999px;padding:.15rem .8rem;font-weight:800}
+.q{font-size:1.65rem;font-weight:800;line-height:1.7}
+ruby{display:inline-flex;flex-direction:column-reverse;align-items:center;vertical-align:bottom;margin:0 .03em;line-height:1.15}
+ruby rt{display:block;font-size:.5em;color:#1971c2;font-weight:600;line-height:1.1}
+.psg{font-size:1.2rem;line-height:1.7;background:#fff;border:3px solid #e9ecef;border-radius:16px;padding:.6rem .9rem;margin:.4rem 0}
+.en{color:#5f3dc4;font-style:italic;font-size:1rem;margin:.2rem 0 .4rem;white-space:pre-line}
+u.ul{text-decoration:underline 3px #f03e3e;text-underline-offset:6px;color:#c92a2a}
+.blank{display:inline-block;min-width:2.2em;text-align:center;border-bottom:3px solid #f59f00;color:#f59f00;margin:0 .15em;font-size:.9em}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:.6rem 0}
+.opts.one{grid-template-columns:1fr}
+.opt{border:3px solid #339af0;background:#fff;border-radius:16px;padding:.5rem .6rem;font:inherit;cursor:pointer;box-shadow:0 4px 0 #1c7ed6;text-align:center;color:#222}
+.opt .t{font-size:1.35rem;font-weight:800;display:block}.opt .p{color:#1971c2;font-size:.95rem;display:block}.opt .e{color:#5f3dc4;font-size:.9rem;font-style:italic;display:block}
+.opt.bad{border-color:#ff8787;background:#fff5f5;box-shadow:none;opacity:.6;cursor:not-allowed}
+.opt.good{border-color:#40c057;background:#ebfbee;box-shadow:0 4px 0 #2f9e44}
+.box{border-radius:16px;padding:.6rem .9rem;margin:.5rem 0;border:3px solid}
+.box.tip{background:#fff4e6;border-color:#ffc078}.box.why{background:#ebfbee;border-color:#8ce99a}.box.learn{background:#fff5f5;border-color:#ffa8a8}
+.bhead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;color:#fff;border-radius:16px;padding:.5rem .9rem;margin-bottom:.5rem;font-weight:800}
+.hpbar{height:12px;background:#0004;border-radius:99px;overflow:hidden;min-width:120px;flex:1;max-width:260px}
+.hpbar>div{height:100%;background:linear-gradient(90deg,#ff6b6b,#f03e3e)}
+table{width:100%;border-collapse:collapse}td,th{padding:.3rem .4rem;border-bottom:1px solid #eee;text-align:left}
+.bar{height:12px;background:#e9ecef;border-radius:99px;overflow:hidden}.bar>div{height:100%;background:linear-gradient(90deg,#51cf66,#339af0)}
+.stamps{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.st{border:3px dashed #ced4da;border-radius:16px;text-align:center;padding:.4rem;background:#fff}
+.st.got{border:3px solid #f76707;background:#fff9db;transform:rotate(-3deg)}
+.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.item{background:#fff;border:3px solid #dee2e6;border-radius:16px;text-align:center;padding:.5rem}
+.item .i{font-size:2.2rem;height:2.6rem;display:flex;align-items:center;justify-content:center}
+.sw{display:inline-block;width:1.6rem;height:1.6rem;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #999}
+input[type=text]{font:inherit;font-size:1.2rem;padding:.5rem .8rem;border-radius:14px;border:3px solid #adb5bd;width:100%;max-width:340px}
+details summary{cursor:pointer;font-weight:800;color:#1c7ed6;margin:.3rem 0}
+#toast{position:absolute;left:50%;top:12%;transform:translateX(-50%);z-index:30;pointer-events:none;font-weight:900;font-size:1.5rem;color:#fff;text-shadow:0 2px 0 #000,0 0 8px #000;opacity:0;transition:opacity .3s;text-align:center;white-space:nowrap}
+.close{float:right}
+@media (orientation:portrait) and (max-width:760px){ #stage{aspect-ratio:1/1} }
+@media (max-width:640px){
+ .q{font-size:1.3rem}.opt .t{font-size:1.15rem}.psg{font-size:1.05rem}.logo{font-size:1.7rem}
+ .pb{width:56px;height:56px;font-size:24px}.pb.atk{width:64px;height:64px}.pb.small{width:44px;height:44px;font-size:18px}
+ #stage{max-height:calc(100% - 78px)} #ov{padding:8px}.panel{padding:12px}
+ .opts{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div id="root">
+  <div id="stage"><canvas id="cv"></canvas><div id="toast"></div></div>
+  <div id="pad">
+    <div class="grp"><div class="pb" data-k="left">◀</div><div class="pb" data-k="right">▶</div></div>
+    <div class="grp"><div class="pb small" data-k="menu" title="World map">🗺️</div></div>
+    <div class="grp"><div class="pb" data-k="jump">⤒</div><div class="pb atk" data-k="attack">⚔️</div></div>
+  </div>
+  <div id="ov"></div>
+</div>
+<script>
+"use strict";
+const DATA = /*__GAME_DATA__*/null;
+let W = 960; const H = 540, GROUND = 452;
+const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+const ov = document.getElementById("ov"), toastEl = document.getElementById("toast");
+const C = {}; DATA.countries.forEach(c => C[c.id] = c);
+const ORDER = DATA.countries.map(c => c.id);
+const Q = DATA.questions, PSG = DATA.passages;
+const LEVELS = {learn:{icon:"🟢",en:"Learn",zh:"学习",mult:1,desc:"Pinyin + English always shown"},
+  practice:{icon:"🟡",en:"Practice",zh:"练习",mult:1.5,desc:"Pinyin shown · tap for English · ×1.5 coins"},
+  exam:{icon:"🔴",en:"Exam",zh:"考试",mult:2,desc:"Chinese only, like the real paper · ×2 coins"}};
+const HATS = [["",0,"None"],["🧢",60,"Cap"],["🎀",80,"Bow"],["👒",120,"Sun hat"],["🎩",150,"Top hat"],["🐰",220,"Bunny"],["🎓",300,"Graduate"],["👑",500,"Crown"]];
+const PETS = [["",0,"None"],["🐱",150,"Cat"],["🐧",220,"Penguin"],["🐼",300,"Panda"],["🦊",350,"Fox"],["🦄",600,"Unicorn"],["🐉",900,"Dragon"]];
+const OUTFITS = [["#4dabf7",0],["#ae3ec9",80],["#f03e3e",80],["#37b24d",80],["#fd7e14",80],["#e64980",80],["#212529",150],["#fcc419",400]];
+const TRIP = 8;
+
+// ------------------------------------------------------------------ save
+const SAVE_KEY = "p6-world-adventure-v1";
+function freshSave(){return {name:"",outfit:"#4dabf7",hat:"",pet:"",owned:{hat:[""],pet:[""],outfit:["#4dabf7"]},
+  coins:0,level:1,exp:0,stamps:{},mistakes:[],stats:{},exam:{},trophy:0,help:"learn",sound:true,unlockAll:false}}
+let S = freshSave();
+try { const raw = localStorage.getItem(SAVE_KEY); if (raw) S = Object.assign(freshSave(), JSON.parse(raw)); } catch(e) {}
+function save(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch(e) {} }
+const needExp = l => 40 + l * 20;
+const maxHp = () => 50 + S.level * 6;
+
+// ------------------------------------------------------------------ sound
+let AC = null;
+function beep(f, d=.08, type="square", v=.05, delay=0){
+  if (!S.sound) return;
+  try { AC = AC || new (window.AudioContext||window.webkitAudioContext)();
+    const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + .02); } catch(e) {}
+}
+const SFX = {
+  jump:()=>beep(520,.08,"square",.03), coin:()=>{beep(988,.06,"square",.04);beep(1319,.12,"square",.04,.06)},
+  hit:()=>beep(160,.15,"sawtooth",.05), good:()=>{beep(660,.08,"triangle",.07);beep(880,.14,"triangle",.07,.08)},
+  bad:()=>{beep(220,.12,"sawtooth",.05);beep(160,.18,"sawtooth",.05,.1)},
+  lvl:()=>[523,659,784,1047].forEach((f,i)=>beep(f,.15,"triangle",.08,i*.1)),
+  portal:()=>[392,523,659,784,1047].forEach((f,i)=>beep(f,.12,"sine",.08,i*.07)),
+  swing:()=>beep(300,.05,"triangle",.04)};
+function say(text){ try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang="zh-CN"; u.rate=.85; speechSynthesis.speak(u);} catch(e) {} }
+
+// ------------------------------------------------------------------ canvas sizing
+function fit(){ const st = document.getElementById("stage"), r = st.clientWidth / Math.max(1, st.clientHeight);
+  W = Math.round(Math.max(520, Math.min(960, H * (isFinite(r) && r > 0 ? r : 16/9))));
+  const dpr = Math.min(window.devicePixelRatio||1, 2); cv.width = W*dpr; cv.height = H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); }
+fit(); addEventListener("resize", fit);
+
+// ------------------------------------------------------------------ input
+const keys = {left:false,right:false,jump:false,attack:false,down:false};
+const keyMap = {ArrowLeft:"left",a:"left",A:"left",ArrowRight:"right",d:"right",D:"right",ArrowUp:"jump"," ":"jump",w:"jump",W:"jump",
+  ArrowDown:"down",s:"down",S:"down",z:"attack",Z:"attack",x:"attack",X:"attack",Enter:"attack",Control:"attack"};
+addEventListener("keydown", e => { if (ov.classList.contains("show")) return; const k = keyMap[e.key]; if (k){ keys[k] = true; e.preventDefault(); } if (e.key==="m"||e.key==="M") openWorld(); });
+addEventListener("keyup", e => { const k = keyMap[e.key]; if (k) keys[k] = false; });
+document.querySelectorAll(".pb").forEach(b => {
+  const k = b.dataset.k;
+  const on = e => { e.preventDefault(); if (k==="menu"){ if(!ov.classList.contains("show")) openWorld(); return; } keys[k] = true; b.classList.add("on"); };
+  const off = e => { e.preventDefault(); if (k!=="menu") keys[k] = false; b.classList.remove("on"); };
+  b.addEventListener("pointerdown", on); b.addEventListener("pointerup", off); b.addEventListener("pointerleave", off); b.addEventListener("pointercancel", off);
+});
+
+// ------------------------------------------------------------------ world state
+let mode = "title";       // title | play | overlay
+let map = null;           // current map
+const P = {x:80,y:GROUND-64,w:34,h:64,vx:0,vy:0,ground:true,face:1,hp:maxHp(),swing:0,walk:0,cool:0,inv:0,petX:40,petY:GROUND-40};
+let cam = 0, fx = [], drops = [], tick = 0, lvlFlash = 0;
+
+function toast(msg, ms=1600){ toastEl.innerHTML = msg; toastEl.style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(()=>toastEl.style.opacity=0, ms); }
+function shuffle(a){ a = a.slice(); for (let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function pick(a,n){ return shuffle(a).slice(0,n); }
+
+const PLATS = [{x:520,y:350,w:230},{x:1040,y:300,w:210},{x:1480,y:356,w:250},{x:1960,y:300,w:220},{x:2330,y:360,w:160}];
+
+function buildMap(kind, cid){
+  let theme, qids = [], boss = false, title, flag, monName, mon;
+  if (kind === "country"){
+    const c = C[cid]; theme = c; title = `${c.name} ${c.zh}`; flag = c.flag;
+    const pool = DATA.byCountry[cid];
+    if (c.boss){
+      const pids = [...new Set(pool.map(q=>Q[q].p))];
+      const last = (buildMap.last||{})[cid]; let choices = pids.filter(p=>p!==last); if(!choices.length) choices = pids;
+      const pid = choices[Math.floor(Math.random()*choices.length)]; (buildMap.last = buildMap.last||{})[cid] = pid;
+      qids = pool.filter(q=>Q[q].p===pid); boss = true;
+    } else qids = pick(pool, TRIP);
+  } else if (kind === "ghost"){
+    theme = DATA.ghost; title = "Ghost Training Ground 幽灵训练场"; flag = "👻"; qids = S.mistakes.slice(0, TRIP);
+  } else {
+    theme = DATA.grand; title = "Sky Castle 天空之城"; flag = "🏰";
+    const pool = Object.keys(Q).filter(q=>!Q[q].p); qids = pick(pool, 15); boss = true;
+  }
+  const width = boss ? 1900 : 2700;
+  const plats = boss ? [{x:420,y:340,w:200},{x:760,y:290,w:180}] : PLATS;
+  const monsters = [];
+  if (boss){
+    monsters.push({x:1180,y:GROUND,w:150,h:150,base:1180,range:140,vx:.7,emoji:theme.mon,name:theme.mon_name,qids,hp:qids.length,maxHp:qids.length,boss:true,alive:true,dying:0,flash:0,phase:Math.random()*6});
+  } else {
+    const n = qids.length, span = width - 760;
+    qids.forEach((q,i)=>{
+      const x = 430 + (n>1 ? span*i/(n-1) : span/2);
+      const pl = plats.find(p => x > p.x+20 && x < p.x+p.w-20);
+      const onPlat = pl && i % 2 === 1;
+      const y = onPlat ? pl.y : GROUND;
+      const lo = onPlat ? pl.x+24 : x-90, hi = onPlat ? pl.x+pl.w-24 : x+90;
+      monsters.push({x,y,w:52,h:52,base:x,lo,hi,vx:(Math.random()<.5?-1:1)*(.5+Math.random()*.6),emoji:kind==="ghost"?"👻":theme.mon,
+        name:kind==="ghost"?`Lost Ghost · ${C[Q[q].c].flag}`:theme.mon_name,qids:[q],hp:1,maxHp:1,boss:false,alive:true,dying:0,flash:0,phase:Math.random()*6});
+    });
+  }
+  map = {kind, cid, theme, title, flag, width, plats, monsters, qids, boss,
+    portal:{x:width-130, open:false}, first:0, total:0, earned:0, returned:0, start:Date.now()};
+  Object.assign(P, {x:80,y:GROUND-P.h,vx:0,vy:0,face:1,hp:Math.max(P.hp, Math.ceil(maxHp()*.6)),cool:40,petX:40,petY:GROUND-40});
+  fx = []; drops = []; cam = 0;
+}
+
+function startMap(kind, cid){
+  if (kind==="ghost" && !S.mistakes.length){ toast("No ghosts to catch! 👻✨"); return; }
+  buildMap(kind, cid); closeOv(); mode = "play";
+  toast(`${map.flag} ${map.title}<br><span style="font-size:1rem">${map.boss?"Defeat the BOSS!":"Defeat all "+map.monsters.length+" monsters!"} 打败怪物！</span>`, 2400);
+}
+
+// ------------------------------------------------------------------ update
+function update(){
+  tick++;
+  if (mode !== "play"){ return; }
+  const sp = 4.6;
+  if (keys.left){ P.vx = -sp; P.face = -1; } else if (keys.right){ P.vx = sp; P.face = 1; } else P.vx *= .7;
+  if (keys.jump && P.ground){ P.vy = -14.5; P.ground = false; SFX.jump(); }
+  const prevBottom = P.y + P.h;
+  P.vy = Math.min(P.vy + .78, 16); P.x += P.vx; P.y += P.vy;
+  P.x = Math.max(10, Math.min(map.width - P.w - 10, P.x));
+  P.ground = false;
+  if (P.y + P.h >= GROUND){ P.y = GROUND - P.h; P.vy = 0; P.ground = true; }
+  if (P.vy >= 0 && !keys.down) for (const pl of map.plats){
+    if (P.x + P.w > pl.x + 6 && P.x < pl.x + pl.w - 6 && prevBottom <= pl.y + 1 && P.y + P.h >= pl.y){ P.y = pl.y - P.h; P.vy = 0; P.ground = true; }
+  }
+  if (Math.abs(P.vx) > .5 && P.ground) P.walk += .25;
+  if (P.swing > 0) P.swing--; if (P.cool > 0) P.cool--; if (P.inv > 0) P.inv--;
+  if (tick % 90 === 0 && P.hp < maxHp()) P.hp++;
+  // pet follows
+  P.petX += ((P.x - P.face*40) - P.petX) * .08; P.petY += ((P.y + 18 + Math.sin(tick/12)*6) - P.petY) * .1;
+  // monsters
+  for (const m of map.monsters){
+    m.phase += .08;
+    if (m.dying){ m.dying++; continue; }
+    if (!m.alive) continue;
+    if (m.flash > 0) m.flash--;
+    if (m.boss){ m.x = m.base + Math.sin(tick/90)*m.range; }
+    else { m.x += m.vx; if (m.x < m.lo || m.x > m.hi){ m.vx *= -1; m.x = Math.max(m.lo, Math.min(m.hi, m.x)); } }
+  }
+  // attack
+  if (keys.attack && P.swing === 0){
+    P.swing = 16; SFX.swing(); keys.attack = false;
+    const cx = P.x + P.w/2;
+    let best = null, bd = 1e9;
+    for (const m of map.monsters){ if (!m.alive || m.dying) continue;
+      const dx = (m.x - cx) * P.face, reach = m.boss ? 150 : 95;
+      if (dx > -20 && dx < reach && Math.abs((m.y - m.h/2) - (P.y + P.h/2)) < (m.boss ? 120 : 70) && dx < bd){ bd = dx; best = m; } }
+    if (best){ setTimeout(()=>startBattle(best), 160); }
+  }
+  // contact
+  if (P.cool === 0) for (const m of map.monsters){
+    if (!m.alive || m.dying) continue;
+    const hw = m.w/2;
+    if (P.x + P.w > m.x - hw + 6 && P.x < m.x + hw - 6 && P.y + P.h > m.y - m.h + 8 && P.y < m.y){ startBattle(m); break; }
+  }
+  // drops
+  for (const d of drops){
+    d.t++; if (d.t > 50){ const tx = P.x + P.w/2, ty = P.y + P.h/2; d.x += (tx - d.x) * .12; d.y += (ty - d.y) * .12; }
+    else { d.vy += .5; d.x += d.vx; d.y += d.vy; if (d.y > d.floor){ d.y = d.floor; d.vy *= -.45; d.vx *= .7; } }
+    if (!d.got && Math.abs(d.x - (P.x+P.w/2)) < 30 && Math.abs(d.y - (P.y+P.h/2)) < 42){ d.got = true; S.coins += d.v; map.earned += d.v; SFX.coin(); floatText(`+${d.v} 🪙`, d.x, d.y-20, "#ffd43b"); save(); }
+  }
+  drops = drops.filter(d => !d.got);
+  for (const f of fx){ f.t++; f.y += f.vy; }
+  fx = fx.filter(f => f.t < f.life);
+  // portal
+  if (!map.portal.open && map.monsters.every(m => !m.alive)){ map.portal.open = true; SFX.portal(); toast("🌀 Portal open! Walk into it ➜<br><span style='font-size:1rem'>传送门打开了！</span>", 2400); }
+  if (map.portal.open && P.x + P.w > map.portal.x - 20 && P.x < map.portal.x + 40 && drops.length === 0) finishMap();
+  // camera
+  const target = P.x + P.w/2 - W/2; cam += (Math.max(0, Math.min(map.width - W, target)) - cam) * .15;
+}
+
+function floatText(text, x, y, color="#ff922b", size=30, life=60){ fx.push({text,x,y,vy:-1.1,t:0,life,color,size}); }
+
+// ------------------------------------------------------------------ drawing
+function rr(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function emoji(e, x, y, size){ ctx.font = `${size}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(e, x, y); }
+
+function landmark(kind, x, base, col){
+  ctx.fillStyle = col; ctx.strokeStyle = col;
+  const b = base;
+  switch(kind){
+    case "sg": // MBS + supertrees
+      [[0,0],[70,0],[140,0]].forEach(([dx])=>{ ctx.fillRect(x+dx, b-190, 42, 190); });
+      rr(x-20, b-212, 222, 22, 10); ctx.fill();
+      [[260,120],[310,150],[360,110]].forEach(([dx,h])=>{ ctx.fillRect(x+dx-5,b-h,10,h); ctx.beginPath(); ctx.moveTo(x+dx-34,b-h-20); ctx.lineTo(x+dx+34,b-h-20); ctx.lineTo(x+dx+6,b-h+10); ctx.lineTo(x+dx-6,b-h+10); ctx.fill(); });
+      break;
+    case "cn": // pagoda + wall
+      for (let i=0;i<4;i++){ const w = 120 - i*22, y = b - 50 - i*48; ctx.fillRect(x+60-w/2+10, y, w-20, 50); ctx.beginPath(); ctx.moveTo(x+60-w/2-14,y+8); ctx.lineTo(x+60+w/2+14,y+8); ctx.lineTo(x+60+w/2-6,y-10); ctx.lineTo(x+60-w/2+6,y-10); ctx.fill(); }
+      ctx.fillRect(x+56, b-250, 8, 40);
+      for (let i=0;i<10;i++){ ctx.fillRect(x+160+i*34, b-70, 30, 70); ctx.fillRect(x+160+i*34, b-84, 14, 14); }
+      break;
+    case "kr": // mountain + N Seoul tower
+      ctx.beginPath(); ctx.moveTo(x-60,b); ctx.quadraticCurveTo(x+150,b-220,x+360,b); ctx.fill();
+      ctx.fillRect(x+144,b-330,12,170); rr(x+126,b-300,48,26,10); ctx.fill(); ctx.fillRect(x+148,b-380,4,60);
+      break;
+    case "jp": // Fuji + torii
+      ctx.beginPath(); ctx.moveTo(x-40,b); ctx.lineTo(x+140,b-230); ctx.lineTo(x+200,b-230); ctx.lineTo(x+380,b); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.beginPath(); ctx.moveTo(x+140,b-230); ctx.lineTo(x+200,b-230); ctx.lineTo(x+232,b-180); ctx.lineTo(x+205,b-192); ctx.lineTo(x+170,b-175); ctx.lineTo(x+140,b-190); ctx.lineTo(x+108,b-180); ctx.fill();
+      ctx.fillStyle = col; ctx.fillRect(x+430,b-130,12,130); ctx.fillRect(x+520,b-130,12,130); ctx.fillRect(x+408,b-140,150,14); ctx.fillRect(x+418,b-112,130,10);
+      break;
+    case "uk": // Big Ben + Eye
+      ctx.fillRect(x+40,b-260,50,260); ctx.beginPath(); ctx.moveTo(x+34,b-260); ctx.lineTo(x+65,b-320); ctx.lineTo(x+96,b-260); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.beginPath(); ctx.arc(x+65,b-225,14,0,7); ctx.fill(); ctx.fillStyle = col;
+      ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(x+260,b-130,110,0,7); ctx.stroke();
+      for (let i=0;i<12;i++){ const a = i*Math.PI/6; ctx.beginPath(); ctx.moveTo(x+260,b-130); ctx.lineTo(x+260+Math.cos(a)*110,b-130+Math.sin(a)*110); ctx.lineWidth=2; ctx.stroke(); }
+      ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(x+220,b); ctx.lineTo(x+260,b-130); ctx.lineTo(x+300,b); ctx.stroke();
+      break;
+    case "fr": // Eiffel
+      ctx.beginPath(); ctx.moveTo(x,b); ctx.quadraticCurveTo(x+70,b-120,x+86,b-300); ctx.lineTo(x+94,b-300); ctx.quadraticCurveTo(x+110,b-120,x+180,b); ctx.lineTo(x+140,b); ctx.quadraticCurveTo(x+90,b-80,x+40,b); ctx.fill();
+      ctx.fillRect(x+30,b-110,120,10); ctx.fillRect(x+58,b-200,64,8); ctx.fillRect(x+88,b-340,4,40);
+      break;
+    case "us": // skyline + liberty
+      [[0,220],[50,300],[110,180],[160,260],[210,200]].forEach(([dx,h])=>ctx.fillRect(x+dx,b-h,44,h));
+      ctx.fillRect(x+66,b-330,12,30);
+      ctx.fillRect(x+330,b-60,60,60); ctx.fillRect(x+348,b-170,24,110); ctx.beginPath(); ctx.arc(x+360,b-182,14,0,7); ctx.fill();
+      ctx.fillRect(x+366,b-240,7,60); ctx.beginPath(); ctx.arc(x+369,b-246,9,0,7); ctx.fill();
+      break;
+    case "au": // opera house
+      ctx.fillRect(x,b-30,360,30);
+      [[30,120,130],[120,150,150],[220,110,120]].forEach(([dx,h,w])=>{ ctx.beginPath(); ctx.moveTo(x+dx,b-30); ctx.quadraticCurveTo(x+dx+w*.15,b-30-h,x+dx+w*.6,b-30-h); ctx.quadraticCurveTo(x+dx+w*.5,b-60,x+dx+w,b-30); ctx.fill(); });
+      break;
+    case "eg": // pyramids
+      [[0,200,300],[260,150,220],[430,110,160]].forEach(([dx,h,w])=>{ ctx.beginPath(); ctx.moveTo(x+dx,b); ctx.lineTo(x+dx+w/2,b-h); ctx.lineTo(x+dx+w,b); ctx.fill(); });
+      break;
+    case "ghost":
+      ctx.fillStyle = "#fff9c4"; ctx.beginPath(); ctx.arc(x+120,b-300,46,0,7); ctx.fill(); ctx.fillStyle = col;
+      [[260,130],[320,180],[380,120]].forEach(([dx,h])=>{ ctx.fillRect(x+dx,b-h,40,h); ctx.beginPath(); ctx.moveTo(x+dx-6,b-h); ctx.lineTo(x+dx+20,b-h-40); ctx.lineTo(x+dx+46,b-h); ctx.fill(); });
+      break;
+    case "grand": // floating castle
+      rr(x+20,b-210,300,40,20); ctx.fill();
+      [[40,130],[110,190],[190,150],[260,120]].forEach(([dx,h])=>{ ctx.fillRect(x+dx,b-210-h,46,h); ctx.beginPath(); ctx.moveTo(x+dx-8,b-210-h); ctx.lineTo(x+dx+23,b-260-h); ctx.lineTo(x+dx+54,b-210-h); ctx.fill(); });
+      break;
+  }
+}
+
+function drawBg(){
+  const t = map.theme;
+  const g = ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,t.sky[0]); g.addColorStop(1,t.sky[1]); ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+  // clouds
+  ctx.fillStyle = "rgba(255,255,255,.75)";
+  for (let i=0;i<7;i++){ const x = ((i*330 - cam*.12 + tick*.15) % 2300 + 2300) % 2300 - 200, y = 50 + (i*53)%120;
+    ctx.beginPath(); ctx.arc(x,y,26,0,7); ctx.arc(x+30,y-12,30,0,7); ctx.arc(x+62,y,24,0,7); ctx.fill(); }
+  // far hills
+  ctx.fillStyle = "rgba(255,255,255,.35)";
+  ctx.beginPath(); ctx.moveTo(0,GROUND);
+  for (let x=0;x<=W;x+=20){ const wx = x + cam*.2; ctx.lineTo(x, GROUND-60-Math.sin(wx/170)*30-Math.sin(wx/63)*12); }
+  ctx.lineTo(W,GROUND); ctx.fill();
+  // landmarks
+  const col = map.kind==="ghost" ? "rgba(20,18,40,.55)" : "rgba(60,60,90,.22)";
+  for (let i=0;i<3;i++){ const lx = 260 + i*900 - cam*.35; if (lx > -700 && lx < W+50) landmark(t.land, lx, GROUND, col); }
+  // near hills
+  ctx.fillStyle = t.grass + "88";
+  ctx.beginPath(); ctx.moveTo(0,GROUND);
+  for (let x=0;x<=W;x+=16){ const wx = x + cam*.55; ctx.lineTo(x, GROUND-22-Math.sin(wx/110)*14); }
+  ctx.lineTo(W,GROUND); ctx.fill();
+}
+
+function drawGround(){
+  const t = map.theme;
+  ctx.save(); ctx.translate(-Math.round(cam), 0);
+  ctx.fillStyle = t.ground; ctx.fillRect(cam-10, GROUND, W+20, H-GROUND);
+  ctx.fillStyle = "rgba(0,0,0,.08)";
+  for (let x=Math.floor(cam/48)*48; x<cam+W+48; x+=48){ ctx.fillRect(x, GROUND+18, 2, H); }
+  ctx.fillStyle = t.grass; ctx.fillRect(cam-10, GROUND-4, W+20, 14);
+  for (const pl of map.plats){
+    ctx.fillStyle = t.ground; rr(pl.x, pl.y, pl.w, 26, 10); ctx.fill();
+    ctx.fillStyle = t.grass; rr(pl.x-4, pl.y-4, pl.w+8, 12, 6); ctx.fill();
+    ctx.fillStyle = "rgba(0,0,0,.12)"; ctx.fillRect(pl.x+10, pl.y+26, pl.w-20, 4);
+  }
+  // decor
+  for (let i=0;i<Math.ceil(map.width/260);i++){ const x = 160 + i*260 + (i%3)*40; if (x>cam-80 && x<cam+W+80) emoji(t.decor[i%t.decor.length], x, GROUND-24, i%2?40:52); }
+  // start sign
+  ctx.fillStyle = "#8d5524"; ctx.fillRect(30, GROUND-70, 8, 70); rr(4, GROUND-96, 120, 34, 8); ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.font = "bold 16px sans-serif"; ctx.textAlign = "center"; ctx.fillText(`${map.flag} START`, 64, GROUND-73);
+  // portal
+  const p = map.portal, px = p.x + 10, py = GROUND - 70;
+  ctx.save(); ctx.translate(px, py);
+  if (p.open){ for (let i=0;i<3;i++){ ctx.strokeStyle = ["#74c0fc","#b197fc","#63e6be"][i]; ctx.lineWidth = 6; ctx.beginPath(); ctx.ellipse(0,0,34-i*8,62-i*14,0,tick/12+i,tick/12+i+4.6); ctx.stroke(); }
+    ctx.fillStyle = "rgba(180,220,255,.35)"; ctx.beginPath(); ctx.ellipse(0,0,30,58,0,0,7); ctx.fill(); }
+  else { ctx.strokeStyle = "#868e96"; ctx.lineWidth = 6; ctx.beginPath(); ctx.ellipse(0,0,32,60,0,0,7); ctx.stroke(); emoji("🔒",0,0,28); }
+  ctx.restore();
+  ctx.restore();
+}
+
+function drawMonster(m){
+  const bob = Math.sin(m.phase) * (m.boss ? 6 : 4);
+  let size = m.boss ? 150 : 54, alpha = 1, rot = 0, x = m.x, y = m.y - size/2 - 2 + bob;
+  if (m.dying){ alpha = Math.max(0, 1 - m.dying/30); y -= m.dying*1.5; rot = m.dying*.15; if (m.dying > 32) m.alive = false; }
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = alpha;
+  // shadow
+  ctx.fillStyle = "rgba(0,0,0,.18)"; ctx.beginPath(); ctx.ellipse(0, size/2 - bob, size*.38, size*.09, 0, 0, 7); ctx.fill();
+  const dir = (m.boss ? Math.cos(tick/90) : m.vx) < 0 ? 1 : -1;
+  ctx.scale(dir, 1);
+  if (m.flash > 0 && m.flash % 4 < 2) ctx.globalAlpha = .4;
+  emoji(m.emoji, 0, 0, size);
+  // angry eyes
+  const ey = -size*.06, ex = size*.15, er = size*.085;
+  ctx.fillStyle = "#fff"; ctx.strokeStyle = "#000"; ctx.lineWidth = Math.max(1.5, size/40);
+  [-ex, ex].forEach(dx => { ctx.beginPath(); ctx.arc(dx, ey, er, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#000"; ctx.beginPath(); ctx.arc(dx - er*.3, ey + er*.15, er*.5, 0, 7); ctx.fill(); ctx.fillStyle = "#fff";
+    ctx.beginPath(); ctx.moveTo(dx - er*1.2, ey - er*1.5 + (dx<0? -er*.4 : er*.4)); ctx.lineTo(dx + er*1.2, ey - er*1.5 + (dx<0? er*.4 : -er*.4)); ctx.lineWidth = Math.max(2, size/28); ctx.stroke(); });
+  ctx.restore();
+  if (m.dying) return;
+  // name tag
+  ctx.font = `bold ${m.boss?15:12}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  const tw = ctx.measureText(m.name).width + 14;
+  ctx.fillStyle = "rgba(0,0,0,.6)"; rr(m.x - tw/2, m.y + 4, tw, m.boss?22:18, 6); ctx.fill();
+  ctx.fillStyle = m.boss ? "#ffd43b" : "#fff"; ctx.fillText(m.name, m.x, m.y + (m.boss?15:13));
+  // hp bar
+  if (m.boss || m.hp < m.maxHp){ const bw = m.boss ? 160 : 50, by = m.y - size - 18 + bob;
+    ctx.fillStyle = "rgba(0,0,0,.55)"; rr(m.x - bw/2 - 2, by - 2, bw + 4, 12, 5); ctx.fill();
+    ctx.fillStyle = "#f03e3e"; rr(m.x - bw/2, by, bw * m.hp / m.maxHp, 8, 4); ctx.fill();
+    if (m.boss){ ctx.fillStyle = "#fff"; ctx.font = "bold 12px sans-serif"; ctx.fillText(`${m.hp} / ${m.maxHp}`, m.x, by + 4); } }
+}
+
+function drawPlayer(){
+  const x = P.x + P.w/2, y = P.y + P.h, f = P.face, leg = P.ground && Math.abs(P.vx) > .5 ? Math.sin(P.walk)*8 : 0;
+  ctx.save(); ctx.translate(x, y);
+  if (P.inv > 0 && P.inv % 6 < 3) ctx.globalAlpha = .4;
+  ctx.fillStyle = "rgba(0,0,0,.18)"; ctx.beginPath(); ctx.ellipse(0, 0, 20, 5, 0, 0, 7); ctx.fill();
+  ctx.scale(f, 1);
+  // legs
+  ctx.strokeStyle = "#343a40"; ctx.lineWidth = 7; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(-6, -18); ctx.lineTo(-6 + leg, -3); ctx.moveTo(6, -18); ctx.lineTo(6 - leg, -3); ctx.stroke();
+  // body
+  ctx.fillStyle = S.outfit; rr(-14, -40, 28, 26, 9); ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.fillRect(-14, -24, 28, 4);
+  // arm + sword
+  const sw = P.swing > 0 ? (16 - P.swing) / 16 : 0;
+  ctx.save(); ctx.translate(10, -34); ctx.rotate(P.swing > 0 ? -1.6 + sw*3 : .4);
+  ctx.strokeStyle = "#ffd8b1"; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(0, 14); ctx.stroke();
+  ctx.strokeStyle = "#ced4da"; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(0, 14); ctx.lineTo(0, 46); ctx.stroke();
+  ctx.strokeStyle = "#f59f00"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-7, 15); ctx.lineTo(7, 15); ctx.stroke();
+  ctx.restore();
+  if (P.swing > 6){ ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(14, -34, 48, -1.4, -1.4 + sw*2.6); ctx.stroke(); }
+  // head
+  ctx.fillStyle = "#ffd8b1"; ctx.beginPath(); ctx.arc(0, -56, 19, 0, 7); ctx.fill();
+  ctx.fillStyle = "#3b2314"; ctx.beginPath(); ctx.arc(0, -61, 20, Math.PI*1.02, Math.PI*1.98); ctx.fill(); ctx.fillRect(-20, -62, 9, 14);
+  ctx.fillStyle = "#222"; ctx.beginPath(); ctx.arc(7, -55, 2.8, 0, 7); ctx.arc(14, -55, 2.4, 0, 7); ctx.fill();
+  ctx.fillStyle = "#ff8787"; ctx.beginPath(); ctx.arc(12, -48, 3.5, 0, 7); ctx.fill();
+  ctx.strokeStyle = "#a0522d"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(9, -48, 4, .2, 2.4); ctx.stroke();
+  ctx.restore();
+  if (S.hat) emoji(S.hat, x + f*2, y - 80, 30);
+  // name tag
+  const name = S.name || "Traveller";
+  ctx.font = "bold 13px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  const tw = ctx.measureText(name).width + 14;
+  ctx.fillStyle = "rgba(0,0,0,.65)"; rr(x - tw/2, y + 4, tw, 18, 6); ctx.fill(); ctx.fillStyle = "#fff"; ctx.fillText(name, x, y + 13);
+  if (S.pet) emoji(S.pet, P.petX + P.w/2, P.petY, 30);
+}
+
+function drawHud(){
+  // top-left map name
+  ctx.font = `bold ${W < 800 ? 15 : 18}px sans-serif`; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  const label = W < 800 ? `${map.flag} ${map.title.split(" ").slice(-1)[0]}` : `${map.flag} ${map.title}`; const tw = ctx.measureText(label).width + 20;
+  ctx.fillStyle = "rgba(0,0,0,.55)"; rr(10, 10, tw, 32, 10); ctx.fill(); ctx.fillStyle = "#fff"; ctx.fillText(label, 20, 27);
+  // minimap
+  const mw = Math.min(220, W * .36), mh = 46, mx = W - mw - 12, my = 10;
+  ctx.fillStyle = "rgba(0,0,0,.55)"; rr(mx, my, mw, mh, 10); ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,.4)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(mx+8, my+34); ctx.lineTo(mx+mw-8, my+34); ctx.stroke();
+  const sx = v => mx + 8 + (v / map.width) * (mw - 16);
+  map.monsters.forEach(m => { if (m.alive && !m.dying){ ctx.fillStyle = "#ff6b6b"; ctx.beginPath(); ctx.arc(sx(m.x), my + 34 - (GROUND - m.y)/14, m.boss?6:4, 0, 7); ctx.fill(); } });
+  ctx.fillStyle = map.portal.open ? "#74c0fc" : "#868e96"; ctx.fillRect(sx(map.portal.x)-3, my+22, 6, 12);
+  ctx.fillStyle = "#ffd43b"; ctx.beginPath(); ctx.arc(sx(P.x), my + 34 - (GROUND - P.y - P.h)/14, 5, 0, 7); ctx.fill();
+  const left = map.monsters.filter(m => m.alive && !m.dying).length;
+  ctx.fillStyle = "#fff"; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "left";
+  ctx.fillText(map.boss ? `Boss HP ${map.monsters[0].hp}/${map.monsters[0].maxHp}` : `Monsters left: ${left}`, mx + 10, my + 12);
+  // bottom bar
+  const by = H - 34;
+  ctx.fillStyle = "rgba(20,22,50,.82)"; ctx.fillRect(0, by, W, 34);
+  ctx.fillStyle = "#ffd43b"; ctx.font = "bold 16px sans-serif"; ctx.fillText(`Lv.${S.level}`, 12, by + 17);
+  if (W >= 800){ ctx.fillStyle = "#fff"; ctx.fillText(S.name || "Traveller", 70, by + 17); }
+  const bar = (x, w, v, max, c1, label) => { ctx.fillStyle = "#000a"; rr(x, by + 8, w, 18, 6); ctx.fill(); ctx.fillStyle = c1; rr(x, by + 8, Math.max(0, w * Math.min(1, v / max)), 18, 6); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center"; ctx.fillText(label, x + w/2, by + 17); ctx.textAlign = "left"; };
+  if (W >= 800){
+    bar(220, 200, P.hp, maxHp(), "#f03e3e", `HP ${P.hp} / ${maxHp()}`);
+    bar(432, 200, S.exp, needExp(S.level), "#fcc419", `EXP ${S.exp} / ${needExp(S.level)}`);
+    ctx.font = "bold 16px sans-serif"; ctx.fillStyle = "#ffd43b"; ctx.fillText(`🪙 ${S.coins}`, 650, by + 17);
+    ctx.fillStyle = "#fff"; ctx.fillText(`🛂 ${Object.keys(S.stamps).length}/9   ${LEVELS[S.help].icon}`, 770, by + 17);
+  } else {
+    const bw = (W - 200) / 2;
+    bar(70, bw, P.hp, maxHp(), "#f03e3e", `HP ${P.hp}`);
+    bar(76 + bw, bw, S.exp, needExp(S.level), "#fcc419", `EXP ${Math.floor(100*S.exp/needExp(S.level))}%`);
+    ctx.font = "bold 16px sans-serif"; ctx.fillStyle = "#ffd43b"; ctx.textAlign = "left"; ctx.fillText(`🪙 ${S.coins}`, 86 + 2*bw, by + 17);
+  }
+  if (lvlFlash > 0){ lvlFlash--; ctx.save(); ctx.globalAlpha = Math.min(1, lvlFlash/30); ctx.textAlign = "center";
+    ctx.font = "900 64px sans-serif"; ctx.lineWidth = 8; ctx.strokeStyle = "#7048e8"; ctx.strokeText("LEVEL UP!", W/2, H/2 - 60);
+    const g = ctx.createLinearGradient(0, H/2-100, 0, H/2-20); g.addColorStop(0, "#fff3bf"); g.addColorStop(1, "#fab005"); ctx.fillStyle = g; ctx.fillText("LEVEL UP!", W/2, H/2 - 60);
+    ctx.font = "bold 26px sans-serif"; ctx.fillStyle = "#fff"; ctx.strokeStyle = "#000"; ctx.lineWidth = 4; ctx.strokeText(`Lv.${S.level}  ·  Max HP ${maxHp()}`, W/2, H/2 - 10); ctx.fillText(`Lv.${S.level}  ·  Max HP ${maxHp()}`, W/2, H/2 - 10); ctx.restore(); }
+}
+
+function drawTitleBg(){
+  const g = ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,"#7ec8ff"); g.addColorStop(1,"#fff3bf"); ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+  ORDER.forEach((id,i) => { const c = C[id]; emoji(c.mon, 40 + i*(W-80)/8, 420 + Math.sin(tick/20 + i)*8, 48); emoji(c.flag, 40 + i*(W-80)/8, 480, 28); });
+}
+
+function draw(){
+  if (!map || mode === "title"){ drawTitleBg(); return; }
+  drawBg(); drawGround();
+  ctx.save(); ctx.translate(-Math.round(cam), 0);
+  map.monsters.forEach(m => { if (m.alive) drawMonster(m); });
+  drops.forEach(d => { ctx.save(); ctx.translate(d.x, d.y); ctx.scale(Math.abs(Math.cos(tick/8 + d.x)), 1); emoji("🪙", 0, 0, 24); ctx.restore(); });
+  drawPlayer();
+  fx.forEach(f => { ctx.globalAlpha = Math.max(0, 1 - f.t/f.life); ctx.font = `900 ${f.size}px sans-serif`; ctx.textAlign = "center"; ctx.lineWidth = 5; ctx.strokeStyle = "#000"; ctx.strokeText(f.text, f.x, f.y); ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y); ctx.globalAlpha = 1; });
+  ctx.restore();
+  drawHud();
+}
+
+function loop(){ try { update(); draw(); } catch(e){ console.error(e); } requestAnimationFrame(loop); }
+
+// ------------------------------------------------------------------ battle
+let B = null;
+function startBattle(m){
+  if (mode !== "play" || !m.alive || m.dying) return;
+  keys.left = keys.right = keys.jump = keys.attack = false;
+  mode = "overlay";
+  B = {m, queue: m.qids.slice(m.maxHp - m.hp), i: 0, wrong: [], solved: false, hint: false, showEn: false, order: null, gain: 0, firstPsg: true};
+  newQuestion(); renderBattle();
+}
+function newQuestion(){ B.wrong = []; B.solved = false; B.hint = false; B.showEn = false; B.order = shuffle([0,1,2,3]); }
+function curQ(){ return Q[B.queue[B.i]]; }
+
+function zh(obj, py){ return py ? obj.py : obj.zh; }
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+function renderBattle(){
+  const q = curQ(), m = B.m, lv = S.help, py = lv !== "exam", en = lv === "learn" || B.showEn;
+  const c = C[q.c], color = map.kind === "ghost" ? "#5f3dc4" : (map.kind === "grand" ? "#7048e8" : c.color);
+  let h = `<div class="panel"><div class="bhead" style="background:${color}">
+    <span>⚔️ ${esc(m.name)} ${m.emoji} · ${c.flag} ${c.area_zh} <span style="opacity:.85;font-size:.9em">${esc(c.area_en)}</span></span>
+    <span style="display:flex;gap:6px;align-items:center">❤️ ${P.hp}/${maxHp()}<span class="hpbar"><div style="width:${100*P.hp/maxHp()}%"></div></span></span></div>`;
+  if (m.boss) h += `<div style="font-weight:800;margin-bottom:.3rem">👾 Boss HP: ${"❤️".repeat(m.hp - (B.solved?1:0))}${"🖤".repeat(m.maxHp - m.hp + (B.solved?1:0))}</div>`;
+  if (q.p){
+    const ps = PSG[q.p], icon = {reading:"📖",cloze:"📝",dialogue:"💬"}[ps.kind];
+    const inner = ps.paras.map(pp => `<div>${zh(pp, py)}</div>` + (lv === "learn" ? `<div class="en">${esc(pp.en)}</div>` : "")).join("");
+    const enBtn = lv === "practice" ? `<details><summary>🇬🇧 Show English translation</summary>${ps.paras.map(pp=>`<div class="en">${esc(pp.en)}</div>`).join("")}</details>` : "";
+    h += `<details ${B.firstPsg ? "open" : ""}><summary>${icon} ${esc(ps.title)} · ${esc(ps.title_en)} ${B.firstPsg ? "" : "(tap to read again)"}</summary>
+      <div class="psg">${inner}</div><button class="btn" data-a="sayp">🔊 Listen to the passage</button>${enBtn}</details>`;
+  }
+  h += `<div class="psg"><div class="q">${zh(q.stem, py)}</div>${en ? `<div class="en">${esc(q.en)}</div>` : ""}</div>
+    <div class="row" style="justify-content:flex-start"><button class="btn" data-a="sayq">🔊 Listen</button>`;
+  if (lv === "practice" && !B.showEn) h += `<button class="btn" data-a="en">🇬🇧 Show English</button>`;
+  if (lv === "exam" && !B.hint && !B.solved) h += `<button class="btn" data-a="hint">💡 Hint (half coins)</button>`;
+  h += `</div>`;
+  const long = q.opts.some(o => o.t.length > 9);
+  h += `<div class="opts ${long ? "one" : ""}">` + B.order.map(i => {
+    const o = q.opts[i], isBad = B.wrong.includes(i), isGood = B.solved && i === 0;
+    return `<button class="opt ${isBad?"bad":""} ${isGood?"good":""}" data-a="opt" data-i="${i}" ${isBad || B.solved ? "disabled" : ""}>
+      <span class="t">${isBad?"❌ ":""}${isGood?"✅ ":""}${esc(o.t)}</span>${py && o.py ? `<span class="p">${esc(o.py)}</span>` : ""}${en && o.en ? `<span class="e">${esc(o.en)}</span>` : ""}</button>`; }).join("") + `</div>`;
+  const why = `<b>🇬🇧</b> ${esc(q.why_en)}<br><b>🇨🇳</b> ${zh(q.why_zh, py)}`;
+  if (B.solved){
+    const cheer = B.wrong.length ? "You got it! 做到了！" : ["太棒了！Awesome!","答对了！Correct!","好厉害！Brilliant!","真聪明！So smart!"][Math.floor(Math.random()*4)];
+    const last = B.i + 1 >= B.queue.length;
+    h += `<div class="box why"><b style="font-size:1.25rem">🎉 ${cheer}</b> &nbsp; 🪙 +${B.gain} · ✨ +${B.exp} EXP<br>${why}</div>
+      <button class="btn go wide" data-a="next">${last ? (m.boss ? "💥 Final hit! 最后一击！" : "⚔️ Defeat it! 打败它！") : "⚔️ Attack again! 继续攻击！"}</button>`;
+  } else if (B.wrong.length === 1){
+    h += `<div class="box tip"><b>Ouch! −10 HP. Try again! 再试一次！</b><br>💡 ${esc(c.tip_en)}<br>💡 ${zh(c.tip_zh, py)}</div>`;
+  } else if (B.wrong.length >= 2){
+    h += `<div class="box learn"><b>Let's learn this one together 我们一起来看看：</b><br>${why}<br><i>Now pick the right answer to win the battle! 选出正确答案！</i></div>`;
+  }
+  h += `</div>`;
+  showOv(h);
+}
+
+function bump(table, area, ok){ const r = S[table][area] || (S[table][area] = [0,0]); r[0] += ok ? 1 : 0; r[1]++; }
+
+function answer(i){
+  const q = curQ();
+  if (B.solved || B.wrong.includes(i)) return;
+  if (i === 0){
+    const first = B.wrong.length === 0, mult = LEVELS[S.help].mult;
+    B.solved = true; SFX.good();
+    B.gain = first ? Math.round((8 + Math.floor(Math.random()*5)) * mult * (B.hint ? .5 : 1)) : (B.wrong.length === 1 ? 3 : 1);
+    B.exp = first ? 12 : 4;
+    map.total++; if (first) map.first++;
+    bump("stats", q.area, first); if (S.help === "exam") bump("exam", q.area, first && !B.hint);
+    if (first && map.kind === "ghost"){ const k = S.mistakes.indexOf(q.id); if (k >= 0){ S.mistakes.splice(k, 1); B.gain += 5; map.returned++; } }
+    if (!first && !S.mistakes.includes(q.id)) S.mistakes.push(q.id);
+    gainExp(B.exp); save();
+  } else {
+    B.wrong.push(i); SFX.bad(); P.hp = Math.max(0, P.hp - 10); P.inv = 40;
+  }
+  renderBattle();
+}
+
+function gainExp(n){
+  S.exp += n;
+  while (S.exp >= needExp(S.level)){ S.exp -= needExp(S.level); S.level++; P.hp = maxHp(); lvlFlash = 140; setTimeout(SFX.lvl, 300); }
+}
+
+function nextInBattle(){
+  const m = B.m;
+  // damage number + coins
+  const dmg = 800 + Math.floor(Math.random()*2400) + (B.wrong.length ? 0 : 1500);
+  floatText(String(dmg), m.x, m.y - (m.boss ? 170 : 70), "#ff922b", m.boss ? 44 : 34, 70);
+  floatText(`+${B.exp} EXP`, P.x + P.w/2, P.y - 30, "#fcc419", 20, 60);
+  spawnCoins(m, B.gain); m.hp--; m.flash = 20; SFX.hit();
+  if (B.i + 1 < B.queue.length){ B.i++; B.firstPsg = false; newQuestion(); renderBattle(); return; }
+  m.dying = 1; closeOv(); mode = "play"; P.cool = 50; B = null;
+  if (P.hp <= 0) faint();
+}
+
+function spawnCoins(m, value){
+  const n = Math.min(4, Math.max(1, Math.ceil(value / 6))); let left = value;
+  for (let k=0;k<n;k++){ const v = k === n-1 ? left : Math.floor(value / n); left -= v;
+    drops.push({x:m.x, y:m.y - 40, vx:(Math.random()-.5)*6, vy:-6 - Math.random()*4, floor:m.y - 12, v, t:0}); }
+}
+
+function faint(){
+  mode = "overlay";
+  showOv(`<div class="panel" style="text-align:center"><div style="font-size:3rem">😵‍💫</div><h2>You fainted! 你晕倒了！</h2>
+    <p>Too many wrong answers took away your HP. Don't worry: the monsters you beat stay beaten.<br>You'll start again from the beginning of this map with full HP.</p>
+    <button class="btn go" data-a="revive">💖 Get back up! 站起来！</button></div>`);
+}
+
+// ------------------------------------------------------------------ finishing a map
+function rating(first, total){ const p = first / Math.max(1,total); return p >= .9 ? 3 : p >= .75 ? 2 : p >= .6 ? 1 : 0; }
+function finishMap(){
+  if (mode !== "play") return;
+  mode = "overlay"; SFX.portal();
+  const r = rating(map.first, map.total); let h = `<div class="panel" style="text-align:center">`;
+  if (map.kind === "country"){
+    const c = C[map.cid], isNew = r > 0 && !S.stamps[map.cid];
+    if (r > 0){ if (r > (S.stamps[map.cid]||0)) S.stamps[map.cid] = r; if (isNew){ S.coins += 50; } }
+    h += r > 0
+      ? `<div style="font-size:3.4rem">${c.flag} 🛂 ${c.souvenir}</div><h2>Passport stamped in ${c.name}!</h2><div style="font-size:2rem">${"⭐".repeat(r)}${"☆".repeat(3-r)}</div>
+         <p><b>${map.first} / ${map.total}</b> right on the first try · 🪙 +${map.earned + (isNew?50:0)} coins${isNew ? ` (incl. +50 stamp bonus) · Souvenir: ${c.souvenir} ${c.souvenir_en}` : ""}</p>`
+         + (isNew && ORDER.indexOf(c.id) < ORDER.length - 1 ? `<p>✈️ New country unlocked: <b>${C[ORDER[ORDER.indexOf(c.id)+1]].flag} ${C[ORDER[ORDER.indexOf(c.id)+1]].name}</b>!</p>` : "")
+         + (isNew && c.id === ORDER[ORDER.length-1] ? `<p>🏰 <b>Sky Castle</b> is now open for the final boss!</p>` : "")
+      : `<div style="font-size:3.4rem">${c.flag} ⛽</div><h2>So close! The stamp office needs 60%.</h2>
+         <p><b>${map.first} / ${map.total}</b> right on the first try. The monsters you struggled with are now 👻 ghosts in the Ghost Training Ground. Catch them, then try ${c.name} again!</p>`;
+  } else if (map.kind === "ghost"){
+    h += `<div style="font-size:3.4rem">👻✨</div><h2>Ghost training done!</h2><p>${map.returned} ghost(s) set free (+5 🪙 each). ${S.mistakes.length} ghost(s) still waiting.</p>`;
+  } else {
+    if (r >= 2) S.trophy = Math.max(S.trophy, r);
+    h += `<div style="font-size:3.4rem">${r === 3 ? "🥇" : r === 2 ? "🥈" : "🐉"}</div><h2>${r >= 2 ? "You beat the Sky Dragon! 环球冠军！" : "The Sky Dragon flew away… try again!"}</h2>
+      <p><b>${map.first} / ${map.total}</b> right on the first try. ${r >= 2 ? "" : "Get 75% for a 🥈 trophy and 90% for 🥇."}</p>`;
+  }
+  save();
+  h += `<div class="row"><button class="btn go" data-a="world">🗺️ World map</button><button class="btn" data-a="again">🔁 Play this map again</button></div></div>`;
+  showOv(h);
+  if (r > 0 && map.kind !== "ghost") confetti();
+}
+function confetti(){ for (let i=0;i<40;i++) fx.push({text:["⭐","🎉","✨","🪙"][i%4], x:cam + Math.random()*W, y:-20 - Math.random()*200, vy:2+Math.random()*3, t:0, life:160, color:"#fff", size:26}); }
+
+// ------------------------------------------------------------------ overlays
+function showOv(h){ toastEl.style.opacity = 0; ov.innerHTML = h; ov.classList.add("show"); ov.scrollTop = 0; }
+function closeOv(){ ov.classList.remove("show"); ov.innerHTML = ""; }
+const unlocked = id => { const i = ORDER.indexOf(id); return S.unlockAll || i === 0 || !!S.stamps[ORDER[i-1]]; };
+function nextStop(){ return ORDER.find(id => !S.stamps[id]); }
+
+function openTitle(){
+  mode = "title";
+  const cont = S.name ? `<button class="btn go wide" data-a="world">▶️ Continue as ${esc(S.name)} (Lv.${S.level})</button><p style="text-align:center;margin:.4rem">or start a new adventure:</p>` : "";
+  showOv(`<div class="panel"><div class="logo">小六华文环游大冒险</div><div class="sub"><b>P6 Chinese World Adventure</b><br>Fight monsters with your Chinese, collect coins, level up and travel the world!</div>
+    ${cont}
+    <div style="text-align:center"><input type="text" id="nm" maxlength="16" placeholder="Your name 你的名字" value=""><br><br>
+    <b>Pick your outfit colour:</b><div class="row" style="margin:.4rem 0">${OUTFITS.slice(0,5).map(([c])=>`<span class="sw" style="background:${c};cursor:pointer" data-a="pickcol" data-c="${c}"></span>`).join("")}</div>
+    <button class="btn go" data-a="newgame">🚀 Start the adventure! 出发！</button></div>
+    <p style="font-size:.9rem;color:#666;text-align:center">💻 Keyboard: ← → move · ↑ or Space jump · Z attack · M map &nbsp;|&nbsp; 📱 Use the buttons under the game</p></div>`);
+}
+
+function openWorld(){
+  if (B){ return; }
+  if (mode === "play" && map && map.monsters.some(m => m.alive) && map.total > 0){
+    mode = "overlay";
+    showOv(`<div class="panel" style="text-align:center"><h2>Leave this map?</h2><p>Your coins and EXP are kept, but you'll need to start this map again for the stamp.</p>
+      <button class="btn go" data-a="world">🗺️ Yes, go to the world map</button><button class="btn" data-a="resume">↩️ Keep playing</button></div>`); return;
+  }
+  mode = "overlay";
+  const nxt = nextStop();
+  const cards = ORDER.map(id => { const c = C[id], r = S.stamps[id] || 0, ok = unlocked(id);
+    return `<div class="cc ${ok ? "" : "lock"} ${id === nxt ? "next" : ""}" data-a="${ok ? "fly" : "locked"}" data-id="${id}">
+      <span class="mon">${c.mon}</span><div class="f">${c.flag}</div><b>${c.name} ${c.zh}</b>
+      <div style="color:${c.color};font-weight:800">${c.area_zh}</div><small>${esc(c.area_en)}</small>
+      <div>${r ? "⭐".repeat(r) + "☆".repeat(3-r) : ok ? (id === nxt ? "👉 Next stop!" : "&nbsp;") : "🔒"}</div></div>`; }).join("");
+  const allStamps = ORDER.every(id => S.stamps[id]) || S.unlockAll;
+  showOv(`<div class="panel"><div class="logo" style="font-size:1.8rem">🗺️ World Map 世界地图</div>
+    <div class="row" style="margin-bottom:.6rem"><span class="pill">Lv.${S.level} ${esc(S.name)}</span><span class="pill">🪙 ${S.coins}</span><span class="pill">🛂 ${Object.keys(S.stamps).length}/9</span><span class="pill">👻 ${S.mistakes.length}</span><span class="pill">${LEVELS[S.help].icon} ${LEVELS[S.help].en}</span></div>
+    <div class="grid">${cards}
+      <div class="cc ${S.mistakes.length ? "" : "lock"}" data-a="ghost"><span class="mon">👻</span><div class="f">🏚️</div><b>Ghost Training 幽灵训练场</b><small>Questions you missed come back as ghosts. Catch them (+5 🪙 each)!</small><div>${S.mistakes.length} ghost(s)</div></div>
+      <div class="cc ${allStamps ? "" : "lock"}" data-a="grand"><span class="mon">🐉</span><div class="f">🏰</div><b>Sky Castle 天空之城</b><small>Final boss: 15 mixed questions</small><div>${S.trophy >= 2 ? (S.trophy === 3 ? "🥇" : "🥈") : allStamps ? "Open!" : "🔒 Needs all 9 stamps"}</div></div>
+    </div>
+    <div class="row" style="margin-top:.8rem"><button class="btn purple" data-a="shop">🛍️ Shop</button><button class="btn" data-a="passport">🛂 Passport</button><button class="btn" data-a="settings">⚙️ Settings</button><button class="btn" data-a="help">❓ How to play</button>${map && map.monsters.some(m=>m.alive) ? `<button class="btn" data-a="resume">↩️ Back to the game</button>` : ""}</div></div>`);
+}
+
+function openShop(tab="hat"){
+  const list = tab === "hat" ? HATS : tab === "pet" ? PETS : OUTFITS.map(([c,p]) => [c,p,""]);
+  const items = list.map(([v,cost,name]) => { const own = S.owned[tab].includes(v), using = S[tab] === v;
+    const icon = tab === "outfit" ? `<span class="sw" style="background:${v};width:2.2rem;height:2.2rem"></span>` : (v || "🚫");
+    return `<div class="item"><div class="i">${icon}</div><b>${name || "&nbsp;"}</b><br>
+      ${using ? `<button class="btn" disabled>✅ On</button>` : own ? `<button class="btn" data-a="use" data-t="${tab}" data-v="${v}">Wear</button>`
+        : `<button class="btn go" data-a="buy" data-t="${tab}" data-v="${v}" data-p="${cost}" ${S.coins < cost ? "disabled" : ""}>🪙 ${cost}</button>`}</div>`; }).join("");
+  showOv(`<div class="panel"><button class="btn close" data-a="world">✖</button><h2>🛍️ Shop 商店 &nbsp;<span class="pill">🪙 ${S.coins}</span></h2>
+    <div class="row" style="justify-content:flex-start">${[["hat","🎩 Hats"],["pet","🐾 Pets"],["outfit","👕 Outfits"]].map(([t,l])=>`<button class="btn ${t===tab?"go":""}" data-a="shoptab" data-t="${t}">${l}</button>`).join("")}</div>
+    <div class="shop" style="margin-top:.6rem">${items}</div></div>`);
+}
+
+function openPassport(){
+  const cells = ORDER.map(id => { const c = C[id], r = S.stamps[id] || 0;
+    return `<div class="st ${r ? "got" : ""}"><div style="font-size:1.8rem">${c.flag}</div><b>${c.zh}</b><div style="font-size:1.5rem">${r ? c.souvenir : "❔"}</div>${r ? "⭐".repeat(r) : ""}</div>`; }).join("")
+    + `<div class="st ${S.trophy >= 2 ? "got" : ""}"><div style="font-size:1.8rem">🏰</div><b>天空之城</b><div style="font-size:1.5rem">${S.trophy === 3 ? "🥇" : S.trophy === 2 ? "🥈" : "❔"}</div></div>`;
+  const rows = ORDER.map(id => { const c = C[id], [ok, tot] = S.stats[c.area] || [0,0], [eo, et] = S.exam[c.area] || [0,0], pct = tot ? Math.round(100*ok/tot) : 0;
+    return `<tr><td>${c.flag} ${c.area_zh}<br><small>${esc(c.area_en)}</small></td><td style="width:38%"><div class="bar"><div style="width:${pct}%"></div></div><small>${pct}% (${ok}/${tot})</small></td>
+      <td>${et ? Math.round(100*eo/et) + `% (${eo}/${et})` : "—"}</td></tr>`; }).join("");
+  showOv(`<div class="panel"><button class="btn close" data-a="world">✖</button><h2>🛂 Passport 护照</h2>
+    <p><b>${esc(S.name)}</b> · Lv.${S.level} · 🪙 ${S.coins} · 👻 ${S.mistakes.length} ghost(s) to catch</p><div class="stamps">${cells}</div>
+    <h3 style="margin-top:1rem">📊 For parents & tutors</h3>
+    <p style="font-size:.92rem;color:#555">First-try accuracy for each part of the P6 Chinese Paper 2 syllabus. The 🔴 column counts only Exam-mode answers with no hint, the best sign of reading Chinese without help.</p>
+    <table><tr><th>Area</th><th>First try (all modes)</th><th>🔴 Exam, no hint</th></tr>${rows}</table>
+    <h3 style="margin-top:1rem">💾 Back up progress</h3>
+    <p style="font-size:.92rem;color:#555">Progress saves automatically in this browser. To move to another device, download a save file and load it there.</p>
+    <button class="btn" data-a="export">⬇️ Download save file</button><label class="btn">⬆️ Load save file<input type="file" accept=".json" id="imp" style="display:none"></label></div>`);
+  document.getElementById("imp").addEventListener("change", e => { const f = e.target.files[0]; if (!f) return; const rd = new FileReader();
+    rd.onload = () => { try { const d = JSON.parse(rd.result); if (!("coins" in d) || !("stamps" in d)) throw 0; S = Object.assign(freshSave(), d); S.mistakes = S.mistakes.filter(q => Q[q]); save(); P.hp = maxHp(); toast("Progress loaded! 欢迎回来！"); openWorld(); } catch(err){ toast("❌ That isn't a save file for this game."); } };
+    rd.readAsText(f); });
+}
+
+function openSettings(){
+  showOv(`<div class="panel"><button class="btn close" data-a="world">✖</button><h2>⚙️ Settings 设置</h2>
+    <h3>Help level 帮助程度</h3>${Object.entries(LEVELS).map(([k,l]) => `<button class="btn wide ${S.help===k?"go":""}" data-a="lvl" data-v="${k}" style="text-align:left">${l.icon} <b>${l.en} ${l.zh}</b> — <small>${l.desc}</small></button>`).join("")}
+    <h3 style="margin-top:.8rem">Sound</h3><button class="btn" data-a="sound">${S.sound ? "🔊 Sound on" : "🔇 Sound off"}</button>
+    <h3 style="margin-top:.8rem">👪 For parents & tutors</h3>
+    <button class="btn" data-a="unlock">${S.unlockAll ? "🔓 All countries unlocked (tap to lock again)" : "🔒 Unlock every country (to revise one topic)"}</button>
+    <button class="btn" data-a="reset" style="border-color:#f03e3e;box-shadow:0 4px 0 #c92a2a">🗑️ Delete progress & start over</button></div>`);
+}
+
+function openHelp(){
+  showOv(`<div class="panel"><button class="btn close" data-a="world">✖</button><h2>❓ How to play</h2>
+    <p>🏃 <b>Move</b> with ◀ ▶ (or arrow keys), <b>jump</b> with ⤒ (or ↑ / Space). <b>Attack</b> a monster with ⚔️ (or Z), or just bump into it.</p>
+    <p>⚔️ <b>Every monster is a Chinese question.</b> Answer right to defeat it. A wrong answer costs 10 HP, then you get a tip. After two wrong answers you get the full explanation. You must find the right answer to win the battle.</p>
+    <p>🪙 <b>Coins drop</b> from monsters. Walk over them to collect. First-try answers give the most (×1.5 in 🟡 Practice, ×2 in 🔴 Exam). ✨ EXP levels you up and raises your max HP.</p>
+    <p>🌀 Beat every monster to open the <b>portal</b>. Get 60% right on the first try to earn a <b>passport stamp</b> 🛂 and unlock the next country.</p>
+    <p>👻 Questions you missed turn into <b>ghosts</b>. Catch them in the Ghost Training Ground for bonus coins.</p>
+    <p>🏰 With all 9 stamps, fight the <b>Sky Dragon</b> in Sky Castle!</p>
+    <table>${ORDER.map(id => `<tr><td>${C[id].flag} ${C[id].name}</td><td>${C[id].mon}</td><td>${C[id].area_zh}</td><td>${esc(C[id].area_en)}</td></tr>`).join("")}</table></div>`);
+}
+
+let pickedColour = null, pendingName = "";
+function beginNew(){ S = freshSave(); S.name = pendingName; if (pickedColour){ S.outfit = pickedColour; if (!S.owned.outfit.includes(pickedColour)) S.owned.outfit.push(pickedColour); }
+  P.hp = maxHp(); save(); startMap("country", "sg"); }
+ov.addEventListener("click", e => {
+  const el = e.target.closest("[data-a]"); if (!el || el.disabled) return;
+  const a = el.dataset.a;
+  switch(a){
+    case "opt": answer(+el.dataset.i); break;
+    case "sayq": say(curQ().say); break;
+    case "sayp": say(PSG[curQ().p].say); break;
+    case "en": B.showEn = true; renderBattle(); break;
+    case "hint": B.hint = true; B.showEn = true; renderBattle(); break;
+    case "next": nextInBattle(); break;
+    case "revive": P.hp = maxHp(); Object.assign(P, {x:80, y:GROUND-P.h, vx:0, vy:0, cool:60}); cam = 0; closeOv(); mode = "play"; break;
+    case "pickcol": pickedColour = el.dataset.c; document.querySelectorAll(".sw[data-a=pickcol]").forEach(s => s.style.boxShadow = s === el ? "0 0 0 4px #ff922b" : "0 0 0 2px #999"); break;
+    case "newgame": { const nm = (document.getElementById("nm").value || "").trim();
+      if (!nm){ document.getElementById("nm").focus(); document.getElementById("nm").style.borderColor = "#f03e3e"; return; }
+      pendingName = nm.slice(0,16);
+      if (S.name){ showOv(`<div class="panel" style="text-align:center"><h2>Start a NEW adventure?</h2><p>This replaces the saved progress for <b>${esc(S.name)}</b> (Lv.${S.level}, ${Object.keys(S.stamps).length} stamps).</p>
+        <button class="btn go" data-a="newgame2">Yes, start new</button><button class="btn" data-a="title">No, go back</button></div>`); return; }
+      beginNew(); break; }
+    case "newgame2": beginNew(); break;
+    case "title": openTitle(); break;
+    case "world": B = null; openWorld(); break;
+    case "resume": closeOv(); mode = "play"; break;
+    case "fly": startMap("country", el.dataset.id); break;
+    case "locked": toast("🔒 Earn the stamp before it first!"); break;
+    case "ghost": if (S.mistakes.length) startMap("ghost"); break;
+    case "grand": if (ORDER.every(id => S.stamps[id]) || S.unlockAll) startMap("grand"); else toast("🔒 Collect all 9 stamps first!"); break;
+    case "again": if (map.kind === "country") startMap("country", map.cid); else startMap(map.kind); break;
+    case "shop": openShop(); break;
+    case "shoptab": openShop(el.dataset.t); break;
+    case "buy": { const t = el.dataset.t, v = el.dataset.v, p = +el.dataset.p; if (S.coins >= p){ S.coins -= p; S.owned[t].push(v); S[t] = v; SFX.lvl(); save(); } openShop(t); break; }
+    case "use": S[el.dataset.t] = el.dataset.v; save(); openShop(el.dataset.t); break;
+    case "passport": openPassport(); break;
+    case "settings": openSettings(); break;
+    case "help": openHelp(); break;
+    case "lvl": S.help = el.dataset.v; save(); openSettings(); break;
+    case "sound": S.sound = !S.sound; save(); openSettings(); break;
+    case "unlock": S.unlockAll = !S.unlockAll; save(); openSettings(); break;
+    case "reset": showOv(`<div class="panel" style="text-align:center"><h2>Delete ALL progress?</h2><p>Coins, levels, stamps and items will be gone. This cannot be undone.</p>
+        <button class="btn" data-a="reset2" style="border-color:#f03e3e;box-shadow:0 4px 0 #c92a2a">🗑️ Yes, delete everything</button><button class="btn go" data-a="settings">Keep my progress</button></div>`); break;
+    case "reset2": S = freshSave(); save(); P.hp = maxHp(); map = null; openTitle(); break;
+    case "export": { const blob = new Blob([JSON.stringify(S, null, 1)], {type:"application/json"}); const u = URL.createObjectURL(blob);
+      const l = document.createElement("a"); l.href = u; l.download = `p6-adventure-${(S.name||"save").replace(/\s+/g,"_")}.json`; document.body.appendChild(l); l.click(); l.remove(); break; }
+  }
+});
+
+// test hook (used by automated tests only)
+window.GAME = {get S(){return S}, get map(){return map}, get B(){return B}, get mode(){return mode}, P, Q, startMap, startBattle, answer, nextInBattle, openWorld, finishMap, keys};
+
+openTitle();
+loop();
+</script>
+</body>
+</html>
